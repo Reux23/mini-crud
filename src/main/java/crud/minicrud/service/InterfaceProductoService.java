@@ -1,19 +1,21 @@
 package crud.minicrud.service;
 
-import crud.minicrud.model.Producto;
+import crud.minicrud.dto.ProductoRequestDto;
+import crud.minicrud.dto.ProductoResponseDto;
+
 import java.util.List;
 import java.util.Optional;
 
 public interface InterfaceProductoService {
-    
-    Producto create(Producto producto);
 
-    List<Producto> listAll();
+    ProductoResponseDto create(ProductoRequestDto request);
 
-    Optional<Producto> findBySku(Long sku);
+    List<ProductoResponseDto> listAll();
 
-    Optional<Producto> update(Long sku, Producto newData);
+    Optional<ProductoResponseDto> update(Long sku, ProductoRequestDto request);
 
     boolean delete(Long sku);
+
+    Optional<ProductoResponseDto> findBySku(Long sku);
 
 }

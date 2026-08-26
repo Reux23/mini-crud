@@ -1,54 +1,75 @@
 package crud.minicrud.service;
 
-import crud.minicrud.service.ProductoService;
-import crud.minicrud.model.Producto;
+
+import crud.minicrud.dto.ProductoRequestDto;
+import crud.minicrud.dto.ProductoResponseDto;
+import crud.minicrud.entity.ProductoEntity;
+import crud.minicrud.mapper.ProductoMapper;
+
+import crud.minicrud.repository.ProductoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 
 import java.util.List;
-import java.util.ArrayList;
+
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicLong;
+
 
 @Service
 public class ProductoService implements InterfaceProductoService {
 
-    private final List<Producto> productos = new ArrayList<>();
 
-    private final AtomicLong contSku = new AtomicLong(); //simula el autoincremento de una base de datos real (como el AUTO_INCREMENT de MySQL).
+    @Autowired
+    private ProductoRepository productoRepository;
 
     @Override
-    public Producto create(Producto producto){
-        producto.setSku(contSku.incrementAndGet()); //primero suma 1 al contador, y después devuelve ese nuevo valor
-        productos.add(producto); //inyectas" el sku generado al objeto que llegó del body,obj producto recibido como parámetro ahora tiene el sku.
-        return producto;
+    public ProductoResponseDto create(ProductoRequestDto request){
+        ProductoEntity entity = ProductoMapper.toEntity(request);
+
+        ProductoEntity guardado = productoRepository.save(entity);
+
+        return ProductoMapper.toResponseDto(guardado);
+    }
+    
+    @Override
+    public List<ProductoResponseDto> listAll(){
+
+        return productoRepository.findAll()
+                .stream()
+                .map(ProductoMapper::toResponseDto)
+                .toList();
     }
 
     @Override
-    public List<Producto> listAll(){
-        return productos;
-    }
+    public Optional<ProductoResponseDto> update(Long sku, ProductoRequestDto request){
+        return productoRepository.findById(sku)
+                .map(entity -> {
+                    entity.setName(request.getName());
+                    entity.setPrice(request.getPrice());
+                    entity.setQuantity(request.getQuantity());
 
-    @Override
-    public Optional<Producto> findBySku(Long sku){
-        return productos.stream()
-                .filter(p -> p.getSku().equals(sku))
-                .findFirst();
-    }
+                    ProductoEntity actualizado = productoRepository.save(entity);
+                    return ProductoMapper.toResponseDto(actualizado);
 
-    @Override
-    public Optional<Producto> update(Long sku, Producto newData){
-        return findBySku(sku).map(producto ->{
-        producto.setName(newData.getName());
-        producto.setPrice(newData.getPrice());
-        producto.setQuantity(newData.getQuantity());
-            return producto;
-        });
+                });
     }
 
     @Override
     public boolean delete(Long sku){
-        return productos.removeIf(p -> p.getSku().equals(sku));
+        if(productoRepository.existsById(sku)){
+            productoRepository.deleteById(sku);
+            return true;
+        }
+
+        return false;
+
+    }
+
+    @Override
+    public Optional<ProductoResponseDto> findBySku(Long sku){
+    return productoRepository.findById(sku)
+            .map(ProductoMapper::toResponseDto);
     }
 
 }
